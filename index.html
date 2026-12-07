@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050208">
+<title>CODE FLOWER — Ultra Procedural Bouquet</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(19,10,24,.76);--line:rgba(255,255,255,.16);--muted:#c9b8cb}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050208;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 36%,rgba(0,0,0,.38) 100%)}
+header{position:fixed;top:0;left:0;right:0;padding:calc(17px + env(safe-area-inset-top)) clamp(15px,4vw,42px) 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.brand{font-size:11px;font-weight:800;letter-spacing:.25em;color:#f8dcec}
+.brand small{display:block;margin-top:7px;color:#a99aaa;font-size:9px;font-weight:500;letter-spacing:.16em}
+.hint{padding:9px 12px;border:1px solid var(--line);border-radius:99px;background:var(--glass);backdrop-filter:blur(12px);font-size:9px;letter-spacing:.1em;color:#e5d3e4}
+footer{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(15px,4vw,42px) calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.copy{max-width:390px;text-shadow:0 2px 18px #000}
+.eyebrow{margin-bottom:8px;color:#f28ec6;font-size:9px;letter-spacing:.23em;text-transform:uppercase}
+h1{margin:0 0 9px;font-size:clamp(30px,5.5vw,58px);line-height:.9;letter-spacing:-.055em;font-weight:650}
+.copy p{margin:0;max-width:310px;color:#c5b5c8;font-size:11px;line-height:1.5}
+.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:340px;pointer-events:auto}
+button{border:1px solid var(--line);border-radius:99px;padding:11px 14px;background:var(--glass);backdrop-filter:blur(12px);color:white;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:.2s}
+button:active{transform:scale(.96)}
+button:hover{border-color:#f29bce88;background:#35162fe0}
+button.primary{background:linear-gradient(120deg,#a21b68dd,#57235ddd);border-color:#f29bce66}
+#loading{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#050208;transition:opacity .7s}
+#loading.done{opacity:0;pointer-events:none}
+.loader{font-size:10px;letter-spacing:.24em;color:#f2b5d7;text-align:center}
+.loader:after{content:"";display:block;width:100px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,#f276b9,transparent);animation:glow 1.1s infinite}
+@keyframes glow{50%{opacity:.2;transform:scaleX(.55)}}
+#toast{position:fixed;z-index:4;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-8px);opacity:0;padding:9px 14px;border:1px solid var(--line);border-radius:99px;background:#1b1020e8;color:#f7dff0;font-size:10px;pointer-events:none;transition:.25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#studio{position:fixed;right:clamp(12px,3vw,28px);top:calc(66px + env(safe-area-inset-top));z-index:3;width:min(230px,calc(100vw - 30px));padding:13px;border:1px solid var(--line);border-radius:16px;background:rgba(16,9,21,.82);backdrop-filter:blur(16px);box-shadow:0 12px 40px #0005;transform:translateY(-6px);opacity:0;pointer-events:none;transition:.22s}
+#studio.open{opacity:1;transform:translateY(0);pointer-events:auto}
+#studio h2{font-size:10px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 12px;color:#f3b1d5}
+.control{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;margin:10px 0}
+.control label{font-size:10px;color:#d9cbdc}
+.control output{font-size:10px;color:#f3b1d5;font-variant-numeric:tabular-nums}
+.control input[type=range]{grid-column:1/3;width:100%;accent-color:#df5da8}
+.control select{grid-column:1/3;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#211427;color:#fff;font-size:11px}
+#studio .close{width:100%;margin-top:5px;padding:8px}
+@media(max-width:620px){
+ #studio{top:auto;bottom:calc(94px + env(safe-area-inset-bottom));right:12px;width:min(220px,calc(100vw - 24px))}
+
+ header{padding-left:15px;padding-right:15px}
+ .hint{max-width:145px;text-align:center;font-size:8px;line-height:1.35;padding:8px 9px}
+ footer{padding-left:15px;padding-right:15px;gap:7px}
+ .copy{max-width:51%}
+ h1{font-size:clamp(27px,8vw,40px)}
+ .copy p{font-size:10px}
+ .controls{max-width:48%;gap:6px}
+ button{font-size:10px;padding:10px 11px}
+}
+@media(max-width:380px){.copy{max-width:47%}.controls{max-width:53%}.copy p{font-size:9px}button{padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="vignette"></div>
+<div id="loading"><div class="loader">GROWING YOUR BOUQUET</div></div><div id="toast"></div>
+<header>
+ <div class="brand">CODE FLOWER<small>PROCEDURAL BOTANICAL ART / 002</small></div>
+ <div class="hint">DRAG TO ORBIT&nbsp; · &nbsp;PINCH TO ZOOM</div>
+</header>
+<footer>
+ <div class="copy"><div class="eyebrow">A garden written in code</div><h1>Flowers,<br>without limits.</h1><p>Procedural petals, delicate fibers and a bouquet that gently moves with the breeze.</p></div>
+ <div class="controls"><button id="motion" class="primary">Pause motion</button><button id="regrow">Regrow</button><button id="studioToggle">Studio</button><button id="reset">Reset view</button></div>
+</footer>
+<section id="studio" aria-label="Flower customization">
+ <h2>Flower studio</h2>
+ <div class="control"><label for="wind">Breeze strength</label><output id="windValue">50%</output><input id="wind" type="range" min="0" max="100" value="50"></div>
+ <div class="control"><label for="glow">Bloom glow</label><output id="glowValue">62%</output><input id="glow" type="range" min="0" max="100" value="62"></div>
+ <div class="control"><label for="paletteSelect">Petal palette</label><select id="paletteSelect"><option value="pink">Magenta dream</option><option value="rose">Soft rose</option><option value="violet">Violet dusk</option><option value="sunset">Sunset coral</option></select></div>
+ <button class="close" id="studioClose">Close studio</button>
+</section>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const $=s=>document.querySelector(s);
+const mobile=matchMedia('(max-width:700px)').matches;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas=$('#scene');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:'high-performance'});}
+catch(error){document.body.innerHTML='<main style="padding:32px;color:white;font:16px system-ui">This device or browser could not start WebGL. Please try an updated Chrome browser with hardware acceleration enabled.</main>';throw error;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.45:2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050208);
+scene.fog=new THREE.FogExp2(0x050208,.032);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);
+camera.position.set(0,2.05,12.8);
+const orbit=new OrbitControls(camera,renderer.domElement);
+orbit.enableDamping=true;orbit.dampingFactor=.055;
+orbit.minDistance=6.3;orbit.maxDistance=19;
+orbit.target.set(0,1.45,0);
+orbit.minPolarAngle=.35;orbit.maxPolarAngle=Math.PI*.86;
+
+scene.add(new THREE.HemisphereLight(0xffd9ee,0x172018,1.2));
+const key=new THREE.DirectionalLight(0xffd9f1,3.25);key.position.set(-4,7,7);scene.add(key);
+const pinkRim=new THREE.PointLight(0xff329f,95,15);pinkRim.position.set(4,3,1);scene.add(pinkRim);
+const violetRim=new THREE.PointLight(0xa95aff,58,14);violetRim.position.set(-4,4,-3);scene.add(violetRim);
+const greenFill=new THREE.PointLight(0x9aff70,35,11);greenFill.position.set(-2,-.5,4);scene.add(greenFill);
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),mobile?.42:.62,.62,.2);
+composer.addPass(bloom);
+
+const bouquet=new THREE.Group();scene.add(bouquet);
+const botanical=new THREE.Group();bouquet.add(botanical);
+const animatedFlowers=[],animatedLeaves=[];
+const rand=(a,b)=>a+Math.random()*(b-a);
+const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+let palette=[0xd00068,0xe90b7d,0xb90069,0xf12c94,0xc50078,0xe51768];
+const palettes={
+ pink:[0xd00068,0xe90b7d,0xb90069,0xf12c94,0xc50078,0xe51768],
+ rose:[0xc94b78,0xe8799e,0xb83d70,0xf3a0b9,0xd85d8c,0xe98cae],
+ violet:[0x812caa,0xb64acb,0x6e238f,0xd17be2,0x963cb7,0xc45ad4],
+ sunset:[0xe34b55,0xf07861,0xc93856,0xff9a75,0xdc526c,0xf18a65]
+};
+let windStrength=.5;
+const standard=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide});
+
+function petalPoint(u,v){
+ const width=(.045+.52*Math.pow(Math.sin(Math.PI*Math.pow(u,.92)),.72))*(.78+.22*u);
+ return vec(v*width,u*1.76,.31*Math.sin(Math.PI*u)-.24*v*v+.08*Math.abs(v)**2+.025*Math.sin(u*9+v*3));
+}
+function buildPetalMesh(){
+ const rows=54,cols=30,pos=[],colors=[],uv=[],ids=[];
+ const base=new THREE.Color(0x8fa52c),main=new THREE.Color(palette[Math.floor(Math.random()*palette.length)]),tip=new THREE.Color(0xff66b5);
+ for(let i=0;i<=rows;i++){
+  const u=i/rows;
+  for(let j=0;j<=cols;j++){
+   const v=j/cols*2-1,p=petalPoint(u,v);pos.push(p.x,p.y,p.z);uv.push(j/cols,u);
+   let c=u<.22?base.clone().lerp(main,u/.22):main.clone().lerp(tip,Math.pow((u-.22)/.78,1.45));
+   c.offsetHSL(0,0,Math.pow(Math.max(0,Math.cos(v*25+u*5)),34)*.075);
+   c.offsetHSL(0,0,Math.sin(u*173+v*219)*Math.sin(v*91-u*127)*.012);
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;ids.push(a,b,a+1,b,b+1,a+1)}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ids);geo.computeVertexNormals();
+ const material=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.48,metalness:.01,clearcoat:.28,clearcoatRoughness:.4,sheen:1,sheenColor:0xff8ac8,sheenRoughness:.78,side:THREE.DoubleSide});
+ return new THREE.Mesh(geo,material);
+}
+function addFibers(parent,density=1){
+ const count=Math.round((mobile?950:1850)*density),pos=[],cols=[];
+ const pale=new THREE.Color(0xffe5f4),pink=new THREE.Color(0xff80c9);
+ for(let n=0;n<count;n++){
+  let u=rand(.035,.995),v=rand(-1,1);
+  if(Math.random()<.62){v=Math.sign(v||1)*rand(.78,1);u=rand(.07,.99)}
+  const p=petalPoint(u,v),edge=Math.abs(v)**1.6;
+  const len=rand(.018,.065)+edge*rand(.025,.09),a=rand(0,Math.PI*2);
+  pos.push(p.x,p.y,p.z,p.x+Math.cos(a)*len*.42,p.y+len*(.35+edge*.8),p.z+Math.sin(a)*len*.3+.016);
+  const c=Math.random()>.48?pale:pink;
+  cols.push(c.r,c.g,c.b,c.r*.9,c.g*.9,c.b*.98);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+ const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9,depthWrite:false}));
+ lines.renderOrder=2;parent.add(lines);
+}
+function addVeins(parent){
+ for(let k=-2;k<=2;k++){
+  const points=[],v=k*.28;
+  for(let i=0;i<=20;i++){const u=.12+i/20*.82;points.push(petalPoint(u,v*(1-u*.25)))}
+  const curve=new THREE.CatmullRomCurve3(points);
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(curve,28,.004,4,false),new THREE.MeshBasicMaterial({color:0xffa0cc,transparent:true,opacity:.19})));
+ }
+}
+function tube(points,r,color,segments=40){
+ return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),segments,r,8,false),standard(color,.82));
+}
+function createLeaf(length,side=1){
+ const rows=38,cols=16,pos=[],colors=[],ids=[];
+ for(let i=0;i<=rows;i++){
+  const u=i/rows;
+  for(let j=0;j<=cols;j++){
+   const v=j/cols*2-1,w=.34*Math.sin(Math.PI*u)**.82;
+   pos.push(v*w,u*length,.22*Math.sin(Math.PI*u)-.12*v*v);
+   const c=new THREE.Color(0x123e28).lerp(new THREE.Color(0xa2c343),Math.sin(Math.PI*u)*.7);
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;ids.push(a,b,a+1,b,b+1,a+1)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(ids);geo.computeVertexNormals();
+ const group=new THREE.Group();group.scale.x=side;
+ group.add(new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.68,clearcoat:.15})));
+ group.add(tube([vec(0,0,.02),vec(0,length*.5,.22),vec(0,length,.02)],.008,0xb6c84b,30));
+ return group;
+}
+function createFlower(position,scale,tilt,petalCount=6){
+ const flower=new THREE.Group();flower.position.copy(position);flower.scale.setScalar(scale);flower.rotation.z=tilt;botanical.add(flower);
+ const calyx=new THREE.Mesh(new THREE.SphereGeometry(.18,18,12),standard(0x486d2b,.82));calyx.scale.set(1,.65,.8);calyx.position.y=-.09;flower.add(calyx);
+ for(let i=0;i<5;i++){
+  const sepal=new THREE.Mesh(new THREE.ConeGeometry(.1,.5,8),standard(0x4d8030,.8));
+  sepal.position.set(Math.cos(i*Math.PI*2/5)*.1,-.27,Math.sin(i*Math.PI*2/5)*.1);sepal.rotation.z=Math.PI+Math.cos(i*2)*.28;flower.add(sepal);
+ }
+ const petalPivots=[];
+ for(let i=0;i<petalCount;i++){
+  const pivot=new THREE.Group();pivot.rotation.z=i*Math.PI*2/petalCount+rand(-.08,.08);
+  pivot.rotation.x=rand(-.1,.1);pivot.rotation.y=rand(-.08,.08);
+  const petalArt=new THREE.Group();petalArt.scale.set(rand(.92,1.08),rand(.92,1.1),1);
+  petalArt.add(buildPetalMesh());addFibers(petalArt,1);addVeins(petalArt);pivot.add(petalArt);flower.add(pivot);
+  petalPivots.push({pivot,phase:rand(0,Math.PI*2),baseX:pivot.rotation.x,baseZ:pivot.rotation.z});
+ }
+ const pistil=tube([vec(0,.06,0),vec(.015,.4,.02),vec(-.02,.7,.03)],.017,0xc8a64d,24);flower.add(pistil);
+ const stigma=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),standard(0xa5b34a,.5));stigma.position.set(-.02,.7,.03);flower.add(stigma);
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3+.2,end=vec(Math.cos(a)*.43,.42+rand(-.04,.1),Math.sin(a)*.22);
+  const curve=new THREE.QuadraticBezierCurve3(vec(0,.07,0),vec(end.x*.38,.5,end.z*.7),end);
+  flower.add(new THREE.Mesh(new THREE.TubeGeometry(curve,18,.012,6,false),standard(0xd2b65c,.6)));
+  const anther=new THREE.Mesh(new THREE.SphereGeometry(.052,12,9),standard(0xe3a52c,.6));anther.position.copy(end);anther.scale.set(.8,1.5,.8);flower.add(anther);
+ }
+ animatedFlowers.push({flower,petalPivots,phase:rand(0,6),baseZ:tilt});
+ return flower;
+}
+function addStem(start,end,bend,color=0x28633a){
+ const mid=vec((start.x+end.x)/2+bend,start.y+(end.y-start.y)*.55,(start.z+end.z)/2);
+ botanical.add(tube([start,mid,end],.036,color,56));
+}
+function disposeGroup(group){
+ const geometries=new Set(),materials=new Set();
+ group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m))});
+ geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+ while(group.children.length)group.remove(group.children[0]);
+ animatedFlowers.length=0;animatedLeaves.length=0;
+}
+function growBouquet(){
+ disposeGroup(botanical);
+ const blooms=[
+  {p:vec(-1.95,3.55,-.8),s:1.03,t:-.16},
+  {p:vec(.02,4.02,-1.05),s:1.1,t:.06},
+  {p:vec(1.98,3.38,-.68),s:.98,t:.22},
+  {p:vec(-.98,2.62,.55),s:.9,t:-.18},
+  {p:vec(1.12,2.55,.72),s:.92,t:.17}
+ ];
+ blooms.forEach((b,i)=>{
+  createFlower(b.p,b.s,b.t,6);
+  addStem(vec(b.p.x*.22,-2.4,b.p.z*.18),vec(b.p.x,b.p.y-.2,b.p.z),b.p.x*.07,i%2?0x286b39:0x205a32);
+ });
+ const leaves=[
+  {p:vec(-.12,-1.72,0),l:1.9,a:-.72,s:1},
+  {p:vec(.1,-1.83,.05),l:2.05,a:.66,s:-1},
+  {p:vec(-.05,-1.58,-.1),l:1.55,a:-1.08,s:-1},
+  {p:vec(.1,-1.78,.1),l:1.7,a:.95,s:1},
+  {p:vec(0,-1.35,.12),l:1.3,a:-.28,s:1},
+  {p:vec(-.08,-1.52,-.12),l:1.5,a:.25,s:-1}
+ ];
+ leaves.forEach((spec,i)=>{
+  const leaf=createLeaf(spec.l,spec.s);leaf.position.copy(spec.p);leaf.rotation.z=spec.a;botanical.add(leaf);
+  animatedLeaves.push({leaf,phase:i*.9,base:spec.a});
+ });
+ for(let i=0;i<3;i++){
+  const bud=new THREE.Group();bud.position.set(-1.65+i*1.65,1.28,-.38);bud.rotation.z=(i-1)*.28;botanical.add(bud);
+  bud.add(tube([vec(0,-1.1,0),vec(0,0,0)],.023,0x28633a,20));
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),standard(0xb90b61,.55));head.position.y=.12;head.scale.set(.72,1.45,.72);bud.add(head);
+  for(let k=0;k<5;k++){const sepal=new THREE.Mesh(new THREE.ConeGeometry(.04,.26,7),standard(0x66863a));sepal.position.set(Math.cos(k*1.256)*.1,-.03,Math.sin(k*1.256)*.1);sepal.rotation.z=Math.PI;bud.add(sepal)}
+ }
+}
+growBouquet();
+
+let motion=!reducedMotion;
+$('#motion').textContent=motion?'Pause motion':'Play motion';
+$('#motion').addEventListener('click',()=>{motion=!motion;$('#motion').textContent=motion?'Pause motion':'Play motion';toast(motion?'Gentle breeze enabled':'Motion paused')});
+$('#regrow').addEventListener('click',()=>{growBouquet();toast('A new bouquet has grown')});
+$('#reset').addEventListener('click',()=>{camera.position.set(0,2.05,12.8);orbit.target.set(0,1.45,0);orbit.update();bouquet.rotation.set(0,0,0);toast('Camera reset')});
+$('#studioToggle').addEventListener('click',()=>$('#studio').classList.toggle('open'));
+$('#studioClose').addEventListener('click',()=>$('#studio').classList.remove('open'));
+$('#wind').addEventListener('input',e=>{windStrength=Number(e.target.value)/100;$('#windValue').value=e.target.value+'%'});
+$('#glow').addEventListener('input',e=>{const value=Number(e.target.value)/100;bloom.strength=(mobile?.12:.18)+value*(mobile?.65:.85);$('#glowValue').value=e.target.value+'%'});
+$('#paletteSelect').addEventListener('change',e=>{palette=palettes[e.target.value]||palettes.pink;growBouquet();toast('Palette updated — bouquet regrown')});
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1600)}
+let previous=performance.now();
+function render(now){
+ requestAnimationFrame(render);
+ const dt=Math.min((now-previous)/1000,.04);previous=now;
+ if(motion){
+  bouquet.rotation.y+=dt*.035;
+  bouquet.position.y=Math.sin(now*.00055)*.035*windStrength;
+  for(const item of animatedFlowers){
+   const sway=Math.sin(now*.0008+item.phase)*.018*windStrength;
+   item.flower.rotation.z=item.baseZ+sway;
+   for(const p of item.petalPivots){
+    p.pivot.rotation.x=p.baseX+Math.sin(now*.0011+p.phase+item.phase)*.018*windStrength;
+    p.pivot.rotation.z=p.baseZ+Math.sin(now*.00075+p.phase)*.014*windStrength;
+   }
+  }
+  for(const item of animatedLeaves)item.leaf.rotation.z=item.base+Math.sin(now*.0007+item.phase)*.04*windStrength;
+ }
+ orbit.update();composer.render();
+}
+requestAnimationFrame(render);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width:700px)').matches?1.45:2));
+});
+$('#loading').classList.add('done');setTimeout(()=>$('#loading')?.remove(),850);
+</script>
+</body>
+</html>
